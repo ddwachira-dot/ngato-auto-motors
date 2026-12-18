@@ -36,7 +36,6 @@ const vehicleName = document.getElementById("vehicleName");
 const vehicleYear = document.getElementById("vehicleYear");
 const vehicleMileage = document.getElementById("vehicleMileage");
 const vehiclePrice = document.getElementById("vehiclePrice");
-const vehicleCategory = document.getElementById("vehicleCategory");
 const vehicleLabel = document.getElementById("vehicleLabel");
 const vehicleColor = document.getElementById("vehicleColor");
 const vehiclePhoto = document.getElementById("vehiclePhoto");
@@ -156,7 +155,6 @@ function setEditingMode(car) {
     vehicleYear.value = car.year;
     vehicleMileage.value = car.mileage;
     vehiclePrice.value = car.price;
-    vehicleCategory.value = CATEGORIES.has(car.category) ? car.category : "SUV";
     vehicleLabel.value = car.imageLabel || "";
     vehicleColor.value = asSafeColor(car.imageColor);
   } else {
@@ -252,15 +250,13 @@ const formatPrice = (n) => "Ksh " + n.toLocaleString("en-US");
 function cardHTML(car, index) {
   const name = escapeHTML(car.name);
   const label = escapeHTML(car.imageLabel);
-  const category = escapeHTML(car.category);
   const color = asSafeColor(car.imageColor);
   const photos = asSafePhotos(car.images);
   const photo = photos[0] || "";
 
   return `
-    <article class="car-card" data-id="${Number(car.id)}" data-category="${category}" style="--delay: ${index * 50}ms">
+    <article class="car-card" data-id="${Number(car.id)}" style="--delay: ${index * 50}ms">
       <div class="car-image${photo ? " has-photo" : ""}" style="--img-color: ${color}">
-        <span class="category-tag">${category}</span>
         <div class="card-admin">
           <button type="button" class="card-admin-btn edit-car" data-id="${Number(car.id)}" aria-label="Edit ${name}" title="Edit vehicle">${editIconSVG}</button>
           <button type="button" class="card-admin-btn delete-car" data-id="${Number(car.id)}" aria-label="Delete ${name}" title="Delete vehicle">${deleteIconSVG}</button>
@@ -628,13 +624,11 @@ vehicleForm.addEventListener("submit", async (event) => {
   const year = Number(vehicleYear.value);
   const mileage = Number(vehicleMileage.value);
   const price = Number(vehiclePrice.value);
-  const category = vehicleCategory.value;
   const label = vehicleLabel.value.trim();
   const color = asSafeColor(vehicleColor.value);
 
   const valid = name !== "" && Number.isFinite(year) && year >= 1990 && year <= 2030 &&
-    Number.isFinite(mileage) && mileage >= 0 && Number.isFinite(price) && price >= 0 &&
-    CATEGORIES.has(category);
+    Number.isFinite(mileage) && mileage >= 0 && Number.isFinite(price) && price >= 0;
 
   if (!valid) {
     vehicleError.textContent = "Please fill in all required fields correctly.";
@@ -649,7 +643,6 @@ vehicleForm.addEventListener("submit", async (event) => {
     year: Math.round(year),
     mileage: Math.round(mileage),
     price: Math.round(price),
-    category,
     imageLabel: (label || name.split(/\s+/)[0]).toUpperCase().slice(0, 12),
     imageColor: color,
   };

@@ -8,20 +8,19 @@ const randomPrice = () =>
   (Math.floor(Math.random() * ((PRICE_MAX - PRICE_MIN) / 1000 + 1)) + PRICE_MIN / 1000) * 1000;
 
 const seedCars = [
-  { id: 1,  name: "Toyota RAV4",        year: 2022, mileage: 28400,  price: randomPrice(), category: "SUV",       imageLabel: "RAV4",       imageColor: "#1e2326" },
-  { id: 2,  name: "Honda Civic",        year: 2021, mileage: 41200,  price: randomPrice(), category: "Sedan",     imageLabel: "CIVIC",      imageColor: "#232026" },
-  { id: 3,  name: "Ford F-150",         year: 2020, mileage: 56800,  price: randomPrice(), category: "Truck",     imageLabel: "F-150",      imageColor: "#20242a" },
-  { id: 4,  name: "Mazda CX-5",         year: 2023, mileage: 18200,  price: randomPrice(), category: "SUV",       imageLabel: "CX-5",       imageColor: "#26221f" },
-  { id: 5,  name: "Volkswagen Golf",    year: 2019, mileage: 63500,  price: randomPrice(), category: "Hatchback", imageLabel: "GOLF",       imageColor: "#1d2424" },
-  { id: 6,  name: "Hyundai Elantra",    year: 2022, mileage: 33100,  price: randomPrice(), category: "Sedan",     imageLabel: "ELANTRA",    imageColor: "#242225" },
-  { id: 7,  name: "Jeep Wrangler",      year: 2021, mileage: 39700,  price: randomPrice(), category: "SUV",       imageLabel: "WRANGLER",   imageColor: "#222620" },
-  { id: 8,  name: "Toyota Tacoma",      year: 2018, mileage: 74200,  price: randomPrice(), category: "Truck",     imageLabel: "TACOMA",     imageColor: "#202325" },
-  { id: 9,  name: "Honda Fit",          year: 2020, mileage: 46800,  price: randomPrice(), category: "Hatchback", imageLabel: "FIT",        imageColor: "#252322" },
-  { id: 10, name: "Subaru Outback",     year: 2023, mileage: 14900,  price: randomPrice(), category: "SUV",       imageLabel: "OUTBACK",    imageColor: "#1f2426" }
+  { id: 1,  name: "Toyota RAV4",     year: 2022, mileage: 28400, price: randomPrice(), imageLabel: "RAV4",     imageColor: "#1e2326" },
+  { id: 2,  name: "Honda Civic",     year: 2021, mileage: 41200, price: randomPrice(), imageLabel: "CIVIC",    imageColor: "#232026" },
+  { id: 3,  name: "Ford F-150",      year: 2020, mileage: 56800, price: randomPrice(), imageLabel: "F-150",    imageColor: "#20242a" },
+  { id: 4,  name: "Mazda CX-5",      year: 2023, mileage: 18200, price: randomPrice(), imageLabel: "CX-5",     imageColor: "#26221f" },
+  { id: 5,  name: "Volkswagen Golf", year: 2019, mileage: 63500, price: randomPrice(), imageLabel: "GOLF",     imageColor: "#1d2424" },
+  { id: 6,  name: "Hyundai Elantra", year: 2022, mileage: 33100, price: randomPrice(), imageLabel: "ELANTRA",  imageColor: "#242225" },
+  { id: 7,  name: "Jeep Wrangler",   year: 2021, mileage: 39700, price: randomPrice(), imageLabel: "WRANGLER", imageColor: "#222620" },
+  { id: 8,  name: "Toyota Tacoma",   year: 2018, mileage: 74200, price: randomPrice(), imageLabel: "TACOMA",   imageColor: "#202325" },
+  { id: 9,  name: "Honda Fit",       year: 2020, mileage: 46800, price: randomPrice(), imageLabel: "FIT",      imageColor: "#252322" },
+  { id: 10, name: "Subaru Outback",  year: 2023, mileage: 14900, price: randomPrice(), imageLabel: "OUTBACK",  imageColor: "#1f2426" }
 ];
 
 const seedIds = new Set(seedCars.map((car) => car.id));
-const CATEGORIES = new Set(["SUV", "Sedan", "Hatchback", "Truck"]);
 const MAX_PHOTOS = 6;
 const MAX_PHOTO_EDGE = 900;
 const PHOTO_QUALITY = 0.8;
@@ -76,13 +75,13 @@ function normalizeStoredCar(raw, fallbackId) {
   const price = Number(raw.price);
   if (!id || !name || !Number.isFinite(year) || !Number.isFinite(mileage) || !Number.isFinite(price)) return null;
 
+  // Older saved records may still contain a category field; it is dropped here.
   const car = {
     id,
     name,
     year: Math.round(year),
     mileage: Math.max(0, Math.round(mileage)),
     price: Math.max(0, Math.round(price)),
-    category: CATEGORIES.has(raw.category) ? raw.category : "SUV",
     imageLabel: (typeof raw.imageLabel === "string" && raw.imageLabel.trim()
       ? raw.imageLabel.trim()
       : name.split(/\s+/)[0]).toUpperCase().slice(0, 12),
