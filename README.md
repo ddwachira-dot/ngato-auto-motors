@@ -30,6 +30,7 @@ Then visit http://127.0.0.1:8000/
 index.html          Page markup, admin dialog and contact footer
 style.css           Light theme, responsive layout, animations, admin styles
 script.js           Inventory data, filtering/sorting, admin auth and CRUD
+favicon.svg         Site icon
 png/Ngato PNG.png   Brand logo
 ```
 
