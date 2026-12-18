@@ -42,7 +42,6 @@ function renderNotFound() {
 function renderVehicle(car) {
   const photos = asSafePhotos(car.images);
   const name = escapeHTML(car.name);
-  const category = escapeHTML(car.category);
   const label = escapeHTML(car.imageLabel);
   const color = asSafeColor(car.imageColor);
   const stock = "NG-" + String(car.id).padStart(4, "0");
@@ -88,15 +87,13 @@ function renderVehicle(car) {
       </section>
 
       <section class="detail-info" aria-labelledby="vehicleTitle">
-        <span class="detail-category">${category}</span>
         <h1 class="detail-title" id="vehicleTitle">${name}</h1>
         <p class="detail-price">${formatPrice(car.price)}</p>
 
         <dl class="detail-specs">
           <div class="spec"><dt>Year</dt><dd>${car.year}</dd></div>
           <div class="spec"><dt>Mileage</dt><dd>${formatMileage(car.mileage)} mi</dd></div>
-          <div class="spec"><dt>Body style</dt><dd>${category}</dd></div>
-          <div class="spec"><dt>Stock no.</dt><dd>${stock}</dd></div>
+          <div class="spec spec-wide"><dt>Stock no.</dt><dd>${stock}</dd></div>
         </dl>
 
         <p class="detail-desc">This ${car.year} ${name} is available now at Ngato Auto Motors. Review the photos, then get in touch to arrange a viewing at the yard.</p>
