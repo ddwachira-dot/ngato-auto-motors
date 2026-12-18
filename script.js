@@ -249,7 +249,7 @@ const formatPrice = (n) => "Ksh " + n.toLocaleString("en-US");
 /* ---------- Render cards; toggling visibility handles filtering ---------- */
 function cardHTML(car, index) {
   const name = escapeHTML(car.name);
-  const label = escapeHTML(car.imageLabel);
+  const label = escapeHTML(car.imageLabel || car.name || "Car");
   const color = asSafeColor(car.imageColor);
   const photos = asSafePhotos(car.images);
   const photo = photos[0] || "";

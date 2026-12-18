@@ -48,4 +48,4 @@ security. For production, move authentication and uploads to a backend.
 ## Contact
 
 - Email: ngatoautomotors.ke@gmail.com
-- Phone: +254(0)-712-293-052
+- Phone: +254712293052

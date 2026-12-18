@@ -42,7 +42,7 @@ function storageSet(key, value) {
 
 /* ---------- Helpers ---------- */
 const escapeHTML = (value) =>
-  String(value).replace(/[&<>"']/g, (ch) => ({
+  String(value == null ? "" : value).replace(/[&<>"']/g, (ch) => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",

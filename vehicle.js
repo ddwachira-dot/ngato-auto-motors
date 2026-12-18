@@ -42,7 +42,7 @@ function renderNotFound() {
 function renderVehicle(car) {
   const photos = asSafePhotos(car.images);
   const name = escapeHTML(car.name);
-  const label = escapeHTML(car.imageLabel);
+  const label = escapeHTML(car.imageLabel || car.name || "Car");
   const color = asSafeColor(car.imageColor);
   const stock = "NG-" + String(car.id).padStart(4, "0");
   const photoCount = photos.length;
@@ -100,7 +100,7 @@ function renderVehicle(car) {
 
         <div class="detail-actions">
           <a class="btn-primary" id="enquireLink" href="mailto:ngatoautomotors.ke@gmail.com?subject=${subject}&amp;body=${body}">Enquire about this vehicle</a>
-          <a class="btn-secondary" href="tel:+254712293052">Call +254(0)-712-293-052</a>
+          <a class="btn-secondary" href="tel:+254712293052">Call +254712293052</a>
         </div>
         <p class="detail-note">Subject to availability. Visit the yard to inspect this vehicle in person.</p>
       </section>
