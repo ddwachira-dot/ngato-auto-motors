@@ -1,26 +1,10 @@
-/* ---------- Sample inventory ---------- */
-// Prices are randomized once per page load, rounded to whole thousands.
-// Admin edits to a vehicle are saved and keep their edited values on reload.
-const PRICE_MIN = 600_000;
-const PRICE_MAX = 5_890_000;
-const randomPrice = () =>
-  (Math.floor(Math.random() * ((PRICE_MAX - PRICE_MIN) / 1000 + 1)) + PRICE_MIN / 1000) * 1000;
-
-const seedCars = [
-  { id: 1,  name: "Toyota RAV4",        year: 2022, mileage: 28400,  price: randomPrice(), category: "SUV",       imageLabel: "RAV4",       imageColor: "#1e2326" },
-  { id: 2,  name: "Honda Civic",        year: 2021, mileage: 41200,  price: randomPrice(), category: "Sedan",     imageLabel: "CIVIC",      imageColor: "#232026" },
-  { id: 3,  name: "Ford F-150",         year: 2020, mileage: 56800,  price: randomPrice(), category: "Truck",     imageLabel: "F-150",      imageColor: "#20242a" },
-  { id: 4,  name: "Mazda CX-5",         year: 2023, mileage: 18200,  price: randomPrice(), category: "SUV",       imageLabel: "CX-5",       imageColor: "#26221f" },
-  { id: 5,  name: "Volkswagen Golf",    year: 2019, mileage: 63500,  price: randomPrice(), category: "Hatchback", imageLabel: "GOLF",       imageColor: "#1d2424" },
-  { id: 6,  name: "Hyundai Elantra",    year: 2022, mileage: 33100,  price: randomPrice(), category: "Sedan",     imageLabel: "ELANTRA",    imageColor: "#242225" },
-  { id: 7,  name: "Jeep Wrangler",      year: 2021, mileage: 39700,  price: randomPrice(), category: "SUV",       imageLabel: "WRANGLER",   imageColor: "#222620" },
-  { id: 8,  name: "Toyota Tacoma",      year: 2018, mileage: 74200,  price: randomPrice(), category: "Truck",     imageLabel: "TACOMA",     imageColor: "#202325" },
-  { id: 9,  name: "Honda Fit",          year: 2020, mileage: 46800,  price: randomPrice(), category: "Hatchback", imageLabel: "FIT",        imageColor: "#252322" },
-  { id: 10, name: "Subaru Outback",     year: 2023, mileage: 14900,  price: randomPrice(), category: "SUV",       imageLabel: "OUTBACK",    imageColor: "#1f2426" }
-];
-
-const seedIds = new Set(seedCars.map((car) => car.id));
-const cars = seedCars.map((car) => ({ ...car }));
+/* ---------- Inventory state (shared data loaded from inventory.js) ---------- */
+const inventory = loadInventory();
+const cars = inventory.cars;
+const editedSeedIds = inventory.editedSeedIds;
+const deletedSeedIds = inventory.deletedSeedIds;
+let nextCarId = inventory.nextCarId;
+let inventoryReady = false;
 
 /* ---------- Elements ---------- */
 const grid = document.getElementById("carGrid");
@@ -57,7 +41,7 @@ const vehicleLabel = document.getElementById("vehicleLabel");
 const vehicleColor = document.getElementById("vehicleColor");
 const vehiclePhoto = document.getElementById("vehiclePhoto");
 const vehiclePhotoPreview = document.getElementById("vehiclePhotoPreview");
-const vehiclePhotoImg = document.getElementById("vehiclePhotoImg");
+const vehiclePhotoCount = document.getElementById("vehiclePhotoCount");
 const vehiclePhotoRemove = document.getElementById("vehiclePhotoRemove");
 const vehiclePhotoHint = document.getElementById("vehiclePhotoHint");
 const vehicleError = document.getElementById("vehicleError");
@@ -67,24 +51,7 @@ const vehicleSubmit = document.getElementById("vehicleSubmit");
 const ADMIN_USER = "ngatoautomotors.ke@gmail.com";
 const ADMIN_PASS = "@Gitonga2026";
 const ADMIN_KEY = "ngato-admin";
-const INVENTORY_KEY = "ngato-inventory";
-const LEGACY_UPLOADS_KEY = "ngato-uploads";
-const CATEGORIES = new Set(["SUV", "Sedan", "Hatchback", "Truck"]);
-const MAX_PHOTO_EDGE = 900;
-const PHOTO_QUALITY = 0.8;
-const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
-function storageGet(key) {
-  try { return localStorage.getItem(key); } catch (_) { return null; }
-}
-function storageSet(key, value) {
-  try {
-    localStorage.setItem(key, value);
-    return true;
-  } catch (_) {
-    return false;
-  }
-}
 function sessionGet(key) {
   try { return sessionStorage.getItem(key); } catch (_) { return null; }
 }
@@ -95,111 +62,7 @@ function sessionRemove(key) {
   try { sessionStorage.removeItem(key); } catch (_) { /* storage unavailable */ }
 }
 
-/* ---------- Helpers ---------- */
-const escapeHTML = (value) =>
-  String(value).replace(/[&<>"']/g, (ch) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-  }[ch]));
-
-const asSafeColor = (value, fallback = "#1e2326") =>
-  typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value) ? value.toLowerCase() : fallback;
-
-const asSafePhoto = (value) =>
-  typeof value === "string" && /^data:image\/(jpeg|png|webp);base64,/i.test(value) ? value : "";
-
-function normalizeStoredCar(raw, fallbackId) {
-  if (!raw || typeof raw !== "object") return null;
-  const id = Number(raw.id) || fallbackId;
-  const name = typeof raw.name === "string" ? raw.name.trim().slice(0, 80) : "";
-  const year = Number(raw.year);
-  const mileage = Number(raw.mileage);
-  const price = Number(raw.price);
-  if (!id || !name || !Number.isFinite(year) || !Number.isFinite(mileage) || !Number.isFinite(price)) return null;
-
-  const car = {
-    id,
-    name,
-    year: Math.round(year),
-    mileage: Math.max(0, Math.round(mileage)),
-    price: Math.max(0, Math.round(price)),
-    category: CATEGORIES.has(raw.category) ? raw.category : "SUV",
-    imageLabel: (typeof raw.imageLabel === "string" && raw.imageLabel.trim()
-      ? raw.imageLabel.trim()
-      : name.split(/\s+/)[0]).toUpperCase().slice(0, 12),
-    imageColor: asSafeColor(raw.imageColor),
-  };
-  const photo = asSafePhoto(raw.image);
-  if (photo) car.image = photo;
-  return car;
-}
-
 /* ---------- Inventory persistence ---------- */
-// Saved shape: { uploads: [...], edits: { [seedId]: car }, deleted: [seedId], nextId }
-// Untouched seed cars keep their randomized-per-load prices; admin uploads,
-// edits and deletions are restored from localStorage on reload.
-const editedSeedIds = new Set();
-const deletedSeedIds = new Set();
-let nextCarId = Math.max(...seedCars.map((car) => car.id)) + 1;
-let inventoryReady = false;
-
-function loadInventory() {
-  let saved = null;
-  try {
-    saved = JSON.parse(storageGet(INVENTORY_KEY) || "null");
-  } catch (_) {
-    saved = null;
-  }
-
-  // One-time migration of uploads saved by the earlier version of the site.
-  if (!saved || typeof saved !== "object") {
-    let legacy = [];
-    try {
-      legacy = JSON.parse(storageGet(LEGACY_UPLOADS_KEY) || "[]");
-    } catch (_) {
-      legacy = [];
-    }
-    saved = { uploads: Array.isArray(legacy) ? legacy : [], edits: {}, deleted: [], nextId: 0 };
-  }
-
-  (Array.isArray(saved.deleted) ? saved.deleted : []).forEach((rawId) => {
-    const id = Number(rawId);
-    if (!seedIds.has(id)) return;
-    deletedSeedIds.add(id);
-    const index = cars.findIndex((car) => car.id === id);
-    if (index !== -1) cars.splice(index, 1);
-  });
-
-  if (saved.edits && typeof saved.edits === "object") {
-    Object.keys(saved.edits).forEach((key) => {
-      const id = Number(key);
-      if (!seedIds.has(id)) return;
-      const current = cars.find((car) => car.id === id);
-      const edited = normalizeStoredCar(saved.edits[key], id);
-      if (!current || !edited) return;
-      edited.id = id;
-      Object.assign(current, edited);
-      editedSeedIds.add(id);
-    });
-  }
-
-  (Array.isArray(saved.uploads) ? saved.uploads : []).forEach((raw) => {
-    const id = raw && Number(raw.id);
-    if (!id || cars.some((car) => car.id === id)) return;
-    const car = normalizeStoredCar(raw, id);
-    if (car) cars.push(car);
-  });
-
-  nextCarId = Math.max(
-    Number(saved.nextId) || 0,
-    ...seedCars.map((car) => car.id),
-    ...cars.map((car) => car.id)
-  ) + 1;
-}
-
 function saveInventory() {
   const edits = {};
   cars.forEach((car) => {
@@ -241,7 +104,7 @@ function restoreInventory(snapshot) {
 /* ---------- Admin UI state ---------- */
 let isAdmin = sessionGet(ADMIN_KEY) === "1";
 let editingId = null;
-let pendingImage = "";
+let pendingImages = [];
 let photoTask = null;
 let photoRequestId = 0;
 let photoFailed = false;
@@ -262,22 +125,23 @@ function renderAdminState() {
 }
 
 function updatePhotoPreview() {
-  if (pendingImage) {
-    vehiclePhotoImg.src = pendingImage;
-    vehiclePhotoPreview.hidden = false;
-    vehiclePhotoRemove.hidden = false;
-    vehiclePhotoHint.textContent = "Photo attached. Choose another to replace it.";
-  } else {
-    vehiclePhotoImg.removeAttribute("src");
-    vehiclePhotoPreview.hidden = true;
-    vehiclePhotoRemove.hidden = true;
-    vehiclePhotoHint.textContent = "JPG, PNG, WebP or GIF. Resized automatically.";
-  }
+  vehiclePhotoPreview.innerHTML = pendingImages.map((src, index) => `
+    <div class="photo-thumb">
+      <img src="${escapeHTML(src)}" alt="Vehicle photo ${index + 1}">
+      <button type="button" class="photo-thumb-remove" data-index="${index}" aria-label="Remove photo ${index + 1}" title="Remove photo">&times;</button>
+    </div>
+  `).join("");
+  vehiclePhotoPreview.hidden = pendingImages.length === 0;
+  vehiclePhotoRemove.hidden = pendingImages.length === 0;
+  vehiclePhotoCount.textContent = `${pendingImages.length}/${MAX_PHOTOS}`;
+  vehiclePhotoHint.textContent = pendingImages.length
+    ? `${pendingImages.length} photo${pendingImages.length === 1 ? "" : "s"} attached. Add more or remove any you don't want.`
+    : `Up to ${MAX_PHOTOS} photos. JPG, PNG, WebP or GIF. Resized automatically.`;
 }
 
 function setEditingMode(car) {
   editingId = car ? car.id : null;
-  pendingImage = car && car.image ? car.image : "";
+  pendingImages = car ? asSafePhotos(car.images) : [];
   photoTask = null;
   photoRequestId++;
   photoFailed = false;
@@ -306,7 +170,7 @@ function setEditingMode(car) {
 function processPhotoFile(file) {
   return new Promise((resolve, reject) => {
     if (!file || !PHOTO_TYPES.includes(file.type)) {
-      reject(new Error("Please choose a JPG, PNG, WebP or GIF image."));
+      reject(new Error("Please choose JPG, PNG, WebP or GIF images."));
       return;
     }
     if (file.size > 25 * 1024 * 1024) {
@@ -367,17 +231,6 @@ function matchesFilters(car) {
   return searchMatch && priceMatch && yearMatch;
 }
 
-/* Simple car silhouette used for vehicles without an uploaded photo */
-const silhouetteSVG = `
-  <svg class="car-silhouette" viewBox="0 0 120 52" aria-hidden="true">
-    <path d="M6 36 L10 24 Q13 19 22 18 L38 17 L50 8 Q53 6 60 6 L82 6 Q88 6 92 10 L102 19 L110 21 Q115 22 115 28 L115 36 M6 36 L115 36" />
-    <path d="M39 17 L50 9 L60 9 L60 17 M64 9 L82 9 Q87 9 90 13 L97 18 L64 18 Z" />
-    <circle cx="32" cy="37" r="8" />
-    <circle cx="32" cy="37" r="3" />
-    <circle cx="92" cy="37" r="8" />
-    <circle cx="92" cy="37" r="3" />
-  </svg>`;
-
 const editIconSVG = `
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/>
@@ -401,7 +254,8 @@ function cardHTML(car, index) {
   const label = escapeHTML(car.imageLabel);
   const category = escapeHTML(car.category);
   const color = asSafeColor(car.imageColor);
-  const photo = asSafePhoto(car.image);
+  const photos = asSafePhotos(car.images);
+  const photo = photos[0] || "";
 
   return `
     <article class="car-card" data-id="${Number(car.id)}" data-category="${category}" style="--delay: ${index * 50}ms">
@@ -433,10 +287,6 @@ function renderCards() {
   }
 }
 
-function appendCard(car) {
-  grid.insertAdjacentHTML("beforeend", cardHTML(car, 0));
-}
-
 /* Re-render after an admin add/edit/delete and re-apply the current view state. */
 function renderInventory() {
   renderCards();
@@ -462,7 +312,11 @@ grid.addEventListener("click", (event) => {
   const detailsButton = event.target.closest(".view-details");
   if (detailsButton) {
     const car = cars.find((c) => c.id === Number(detailsButton.dataset.id));
-    if (car) alert(`${car.name}\n${car.year} · ${formatMileage(car.mileage)} mi\n${formatPrice(car.price)}\n${car.category}`);
+    if (car) {
+      // Share this load's seed prices with the detail page so its price matches the card.
+      sessionSet("ngato-seed-prices", JSON.stringify(Object.fromEntries(seedCars.map((c) => [c.id, c.price]))));
+      window.location.href = `vehicle.html?id=${encodeURIComponent(car.id)}`;
+    }
     return;
   }
 
@@ -685,7 +539,7 @@ adminLogout.addEventListener("click", () => {
   isAdmin = false;
   sessionRemove(ADMIN_KEY);
   editingId = null;
-  pendingImage = "";
+  pendingImages = [];
   photoTask = null;
   photoFailed = false;
   photoRequestId++;
@@ -694,23 +548,41 @@ adminLogout.addEventListener("click", () => {
 });
 
 vehiclePhoto.addEventListener("change", () => {
-  const file = vehiclePhoto.files && vehiclePhoto.files[0];
-  if (!file) return;
+  const files = Array.from(vehiclePhoto.files || []);
+  vehiclePhoto.value = "";
+  if (!files.length) return;
+
+  const room = MAX_PHOTOS - pendingImages.length;
+  if (room <= 0) {
+    vehicleError.textContent = `You can add up to ${MAX_PHOTOS} photos per vehicle.`;
+    vehicleError.hidden = false;
+    return;
+  }
+
+  const batch = files.slice(0, room);
+  const skipped = files.length - batch.length;
   vehicleError.hidden = true;
   photoFailed = false;
   const requestId = ++photoRequestId;
-  vehiclePhotoHint.textContent = "Processing photo…";
-  photoTask = processPhotoFile(file)
-    .then((dataUrl) => {
+  vehiclePhotoHint.textContent = "Processing photos…";
+
+  photoTask = (async () => {
+    for (const file of batch) {
+      const dataUrl = await processPhotoFile(file);
       if (requestId !== photoRequestId) return;
-      pendingImage = dataUrl;
+      pendingImages.push(dataUrl);
       updatePhotoPreview();
-      vehiclePhotoHint.textContent = "Photo ready — it will be saved with the vehicle.";
-    })
+    }
+    if (requestId === photoRequestId) {
+      updatePhotoPreview();
+      if (skipped > 0) {
+        vehiclePhotoHint.textContent = `Added ${batch.length} photo${batch.length === 1 ? "" : "s"} (${MAX_PHOTOS} max). ${skipped} skipped.`;
+      }
+    }
+  })()
     .catch((error) => {
       if (requestId !== photoRequestId) return;
       photoFailed = true;
-      vehiclePhoto.value = "";
       vehicleError.textContent = error.message;
       vehicleError.hidden = false;
       updatePhotoPreview();
@@ -720,11 +592,21 @@ vehiclePhoto.addEventListener("change", () => {
     });
 });
 
+vehiclePhotoPreview.addEventListener("click", (event) => {
+  const button = event.target.closest(".photo-thumb-remove");
+  if (!button) return;
+  const index = Number(button.dataset.index);
+  if (!Number.isInteger(index) || index < 0 || index >= pendingImages.length) return;
+  pendingImages.splice(index, 1);
+  vehicleError.hidden = true;
+  updatePhotoPreview();
+});
+
 vehiclePhotoRemove.addEventListener("click", () => {
   photoRequestId++;
   photoTask = null;
   photoFailed = false;
-  pendingImage = "";
+  pendingImages = [];
   vehiclePhoto.value = "";
   vehicleError.hidden = true;
   updatePhotoPreview();
@@ -735,7 +617,7 @@ vehicleForm.addEventListener("submit", async (event) => {
   if (!isAdmin) return;
 
   if (photoTask) {
-    try { await photoTask; } catch (_) { /* handled in the change listener */ }
+    try { await photoTask; } catch (_) { /* handled in the photo handler */ }
   }
   if (photoFailed) {
     vehicleError.hidden = false;
@@ -775,19 +657,20 @@ vehicleForm.addEventListener("submit", async (event) => {
   let savedCar;
   if (existing) {
     Object.assign(existing, fields);
-    if (pendingImage) existing.image = pendingImage;
-    else delete existing.image;
+    if (pendingImages.length) existing.images = pendingImages.slice();
+    else delete existing.images;
+    delete existing.image; // legacy single-photo field
     if (seedIds.has(existing.id)) editedSeedIds.add(existing.id);
     savedCar = existing;
   } else {
     savedCar = { id: nextCarId++, ...fields };
-    if (pendingImage) savedCar.image = pendingImage;
+    if (pendingImages.length) savedCar.images = pendingImages.slice();
     cars.push(savedCar);
   }
 
   if (!saveInventory()) {
     restoreInventory(snapshot);
-    vehicleError.textContent = "Browser storage is full. Try a smaller photo or remove another vehicle.";
+    vehicleError.textContent = "Browser storage is full. Try fewer or smaller photos, or remove another vehicle.";
     vehicleError.hidden = false;
     return;
   }
@@ -814,7 +697,6 @@ function updateHeader() {
 window.addEventListener("scroll", updateHeader, { passive: true });
 
 /* ---------- Init ---------- */
-loadInventory();
 renderCards();
 inventoryReady = true;
 renderAdminState();

@@ -5,12 +5,13 @@ Single-page car dealership site built with vanilla HTML, CSS and JavaScript — 
 ## Features
 
 - Responsive vehicle inventory grid with staggered card entrance animations
+- "View Details" opens a full vehicle page (`vehicle.html?id=…`) with a photo gallery
+  (arrows, thumbnails, keyboard arrows and swipe), specs, price, and enquiry/call actions
 - Search by make or model, price range, year range, sorting and collapsible filter panel
-- "View Details" panel on hover (always visible on touch devices)
 - Admin login (demo, client-side only) with an admin-only inventory manager:
   - Upload new vehicles
   - Edit or delete any vehicle in the inventory
-  - Attach a vehicle photo (resized automatically) or remove it
+  - Attach up to 6 vehicle photos (resized automatically) or remove them
 - Inventory changes, photos, edits and deletions persist in `localStorage`
 - Respects `prefers-reduced-motion`
 
@@ -27,9 +28,12 @@ Then visit http://127.0.0.1:8000/
 ## Project structure
 
 ```
-index.html          Page markup, admin dialog and contact footer
-style.css           Light theme, responsive layout, animations, admin styles
-script.js           Inventory data, filtering/sorting, admin auth and CRUD
+index.html          Inventory page markup, admin dialog and contact footer
+vehicle.html        Vehicle detail page (photo gallery, specs, enquiry links)
+style.css           Light theme, responsive layout, animations, detail page and admin styles
+inventory.js        Shared inventory data, localStorage persistence, photo validation helpers
+script.js           Home page: filtering/sorting, admin auth and vehicle CRUD
+vehicle.js          Detail page: gallery switching, specs and not-found state
 favicon.svg         Site icon
 png/Ngato PNG.png   Brand logo
 ```

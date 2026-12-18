@@ -197,18 +197,16 @@
           </label>
         </div>
         <div class="admin-field">
-          <span>Vehicle photo</span>
+          <span>Vehicle photos <span class="photo-count" id="vehiclePhotoCount">0/6</span></span>
           <div class="photo-upload">
-            <div class="photo-preview" id="vehiclePhotoPreview" hidden>
-              <img id="vehiclePhotoImg" alt="Selected vehicle photo preview">
-            </div>
+            <div class="photo-preview-grid" id="vehiclePhotoPreview" hidden></div>
             <div class="photo-controls">
               <label class="photo-pick">
-                <input type="file" id="vehiclePhoto" accept="image/jpeg,image/png,image/webp,image/gif">
-                <span>Choose photo</span>
+                <input type="file" id="vehiclePhoto" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+                <span>Add photos</span>
               </label>
-              <button class="photo-remove" id="vehiclePhotoRemove" type="button" hidden>Remove photo</button>
-              <p class="photo-hint" id="vehiclePhotoHint">JPG, PNG, WebP or GIF. Resized automatically.</p>
+              <button class="photo-remove" id="vehiclePhotoRemove" type="button" hidden>Remove all</button>
+              <p class="photo-hint" id="vehiclePhotoHint">Up to 6 photos. JPG, PNG, WebP or GIF. Resized automatically.</p>
             </div>
           </div>
         </div>
@@ -227,6 +225,7 @@
     <p>&copy; 2026 Ngato Auto Motors. All vehicles subject to availability.</p>
   </footer>
 
+  <script src="inventory.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
