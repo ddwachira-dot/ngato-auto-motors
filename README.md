@@ -11,7 +11,7 @@ Single-page car dealership site built with vanilla HTML, CSS and JavaScript — 
 - Admin login (demo, client-side only) with an admin-only inventory manager:
   - Upload new vehicles
   - Edit or delete any vehicle in the inventory
-  - Attach up to 6 vehicle photos (resized automatically) or remove them
+  - Attach up to 15 vehicle photos (resized automatically) or remove them
 - Inventory changes, photos, edits and deletions persist in `localStorage`
 - Respects `prefers-reduced-motion`
 

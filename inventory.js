@@ -21,7 +21,7 @@ const seedCars = [
 ];
 
 const seedIds = new Set(seedCars.map((car) => car.id));
-const MAX_PHOTOS = 6;
+const MAX_PHOTOS = 15;
 const MAX_PHOTO_EDGE = 900;
 const PHOTO_QUALITY = 0.8;
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
